@@ -1,0 +1,104 @@
+
+<div class="app">
+
+  <!-- HEADER -->
+  <header>
+    <h1>StudyMate 🎯</h1>
+    <p>Your personal study manager</p>
+  </header>
+
+  <!-- DASHBOARD STATS -->
+  <section class="stats">
+    <div class="card">
+      <h3>Daily Progress</h3>
+      <h2 id="progress">0%</h2>
+    </div>
+
+    <div class="card">
+      <h3>Study Streak</h3>
+      <h2 id="streak">0 🔥</h2>
+    </div>
+  </section>
+
+  <!-- SUBJECTS -->
+  <section class="card">
+    <h2>Today's Study Goals</h2>
+
+    <div id="tasks"></div>
+
+    <div class="add-subject">
+      <input
+        type="text"
+        id="newSubject"
+        placeholder="Enter a new subject">
+
+      <select id="subjectCategory">
+        <option value="College">College Subject</option>
+        <option value="Skills">Skill Development</option>
+      </select>
+
+      <button onclick="addSubject()">
+        + Add Subject
+      </button>
+    </div>
+  </section>
+
+  <!-- CUSTOM STUDY TIMER -->
+  <section class="card">
+    <h2>⏱️ Study Timer</h2>
+
+    <p>Select your subject</p>
+
+    <select id="studySubject">
+      <option value="">Choose subject</option>
+    </select>
+
+    <p>How long do you want to study?</p>
+
+    <div>
+      <input
+        type="number"
+        id="studyHours"
+        placeholder="Hours"
+        min="0"
+        max="24"
+        value="0">
+
+      <input
+        type="number"
+        id="studyMinutes"
+        placeholder="Minutes"
+        min="0"
+        max="59"
+        value="45">
+    </div>
+
+    <h1 id="timer">45:00</h1>
+
+    <button onclick="startTimer()">Start</button>
+    <button onclick="pauseTimer()">Pause</button>
+    <button onclick="resetTimer()">Reset</button>
+  </section>
+
+  <!-- SUBJECT STUDY ANALYTICS -->
+  <section class="card">
+    <h2>📊 Subject Study Time</h2>
+    <div id="subjectTimeSummary">
+      Your study time will appear here.
+    </div>
+  </section>
+
+  <!-- REMINDER -->
+  <section class="card">
+    <h2>Study Reminder</h2>
+
+    <input type="time" id="alarmTime">
+
+    <button onclick="setAlarm()">
+      Set Reminder
+    </button>
+
+    <p id="alarmStatus">No reminder set</p>
+  </section>
+
+</div>
