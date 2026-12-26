@@ -98,20 +98,38 @@
     </div>
   </section>
 
-  <!-- REMINDER -->
+  
+  <!-- REMINDER & MUSIC ALARM -->
   <section class="card">
-    <h2>Study Reminder</h2>
+    <h2>⏰ Study Alarm</h2>
 
+    <p>Choose your alarm time</p>
     <input type="time" id="alarmTime">
 
-    <button onclick="setAlarm()">
-      Set Reminder
-    </button>
+    <p>Choose alarm music</p>
+    <select id="alarmSound">
+      <option value="classic">Classic Bell</option>
+      <option value="gentle">Gentle Tone</option>
+      <option value="digital">Digital Alarm</option>
+      <option value="motivational">Motivational Tone</option>
+      <option value="phone">Music from My Phone</option>
+    </select>
+
+    <p>Upload music from your phone</p>
+    <input type="file" id="alarmMusicFile" accept="audio/*">
+
+    <audio id="alarmAudio" controls style="width:100%; display:none;"></audio>
+
+    <p>Alarm Volume</p>
+    <input type="range" id="alarmVolume"
+      min="0" max="100" value="70">
+
+    <br><br>
+
+    <button onclick="previewAlarm()">▶ Preview</button>
+    <button onclick="setAlarm()">Set Alarm</button>
+    <button onclick="stopAlarm()">⏹ Stop</button>
+    <button onclick="snoozeAlarm()">5 Min Snooze</button>
 
     <p id="alarmStatus">No reminder set</p>
   </section>
-
-</div>
-<script src="script.js"></script>
-</body>
-</html>
