@@ -380,3 +380,225 @@ if ("serviceWorker" in navigator) {
       .catch(error => console.error("Service worker registration failed:", error));
   });
 }
+
+// =====================================
+// STUDYMATE MUSIC ALARM
+// =====================================
+
+let alarmInterval = null;
+let alarmAudioContext = null;
+let alarmOscillator = null;
+let alarmGain = null;
+let uploadedMusicURL = null;
+let alarmRinging = false;
+
+const alarmAudio = document.getElementById("alarmAudio");
+const alarmSound = document.getElementById("alarmSound");
+const alarmMusicFile = document.getElementById("alarmMusicFile");
+const alarmVolume = document.getElementById("alarmVolume");
+
+// Load saved sound preference
+alarmSound.value = localStorage.getItem("alarmSound") || "classic";
+alarmVolume.value = localStorage.getItem("alarmVolume") || "70";
+
+// Upload music
+alarmMusicFile.addEventListener("change", function () {
+  const file = this.files[0];
+
+  if (!file) return;
+
+  if (uploadedMusicURL) URL.revokeObjectURL(uploadedMusicURL);
+
+  uploadedMusicURL = URL.createObjectURL(file);
+  alarmAudio.src = uploadedMusicURL;
+  alarmAudio.style.display = "block";
+  alarmSound.value = "phone";
+
+  localStorage.setItem("alarmSound", "phone");
+});
+
+// Volume
+alarmVolume.addEventListener("input", function () {
+  localStorage.setItem("alarmVolume", this.value);
+  alarmAudio.volume = Number(this.value) / 100;
+
+  if (alarmGain) {
+    alarmGain.gain.value = Number(this.value) / 100;
+  }
+});
+
+// Play built-in sound
+async function playBuiltInAlarm() {
+  const AudioContextClass =
+    window.AudioContext || window.webkitAudioContext;
+
+  if (!AudioContextClass) {
+    alert("Audio is not supported on this device.");
+    return;
+  }
+
+  alarmAudioContext = new AudioContextClass();
+  await alarmAudioContext.resume();
+
+  alarmGain = alarmAudioContext.createGain();
+  alarmGain.gain.value = Number(alarmVolume.value) / 100;
+  alarmGain.connect(alarmAudioContext.destination);
+
+  const patterns = {
+    classic: [880, 660],
+    gentle: [523, 659],
+    digital: [1000, 800],
+    motivational: [659, 784, 988]
+  };
+
+  const notes = patterns[alarmSound.value] || patterns.classic;
+  let index = 0;
+
+  function playNote() {
+    if (!alarmRinging) return;
+
+    if (alarmOscillator) {
+      try { alarmOscillator.stop(); } catch (e) {}
+    }
+
+    alarmOscillator = alarmAudioContext.createOscillator();
+    alarmOscillator.type = "sine";
+    alarmOscillator.frequency.value = notes[index % notes.length];
+    alarmOscillator.connect(alarmGain);
+    alarmOscillator.start();
+
+    index++;
+  }
+
+  playNote();
+  return setInterval(playNote, 500);
+}
+
+// Preview
+async function previewAlarm() {
+  stopAlarm();
+
+  if (alarmSound.value === "phone") {
+    if (!alarmAudio.src) {
+      alert("Please choose a music file first!");
+      return;
+    }
+
+    alarmAudio.volume = Number(alarmVolume.value) / 100;
+    alarmAudio.loop = true;
+
+    try {
+      await alarmAudio.play();
+      alarmRinging = true;
+    } catch (error) {
+      alert("Unable to play this audio file.");
+    }
+    return;
+  }
+
+  alarmRinging = true;
+  alarmInterval = await playBuiltInAlarm();
+}
+
+// Stop
+function stopAlarm() {
+  alarmRinging = false;
+
+  clearInterval(alarmInterval);
+  alarmInterval = null;
+
+  if (alarmAudio) {
+    alarmAudio.pause();
+    alarmAudio.currentTime = 0;
+  }
+
+  if (alarmOscillator) {
+    try { alarmOscillator.stop(); } catch (e) {}
+    alarmOscillator = null;
+  }
+
+  if (alarmAudioContext) {
+    alarmAudioContext.close();
+    alarmAudioContext = null;
+  }
+
+  alarmGain = null;
+}
+
+// Start scheduled alarm
+function ringAlarm() {
+  stopAlarm();
+
+  alarmRinging = true;
+
+  if (alarmSound.value === "phone") {
+    if (alarmAudio.src) {
+      alarmAudio.volume = Number(alarmVolume.value) / 100;
+      alarmAudio.loop = true;
+      alarmAudio.play().catch(() => {
+        document.getElementById("alarmStatus").innerText =
+          "Tap Preview or interact with the app to enable audio.";
+      });
+    }
+  } else {
+    playBuiltInAlarm().then(interval => {
+      if (alarmRinging) alarmInterval = interval;
+    });
+  }
+
+  document.getElementById("alarmStatus").innerText =
+    "🔔 Alarm ringing!";
+}
+
+// Save reminder
+function setAlarm() {
+  const time = document.getElementById("alarmTime").value;
+
+  if (!time) {
+    alert("Please select a time!");
+    return;
+  }
+
+  localStorage.setItem("studyAlarm", time);
+  localStorage.setItem("alarmSound", alarmSound.value);
+
+  document.getElementById("alarmStatus").innerText =
+    "Reminder set for " + time;
+
+  alert("Study alarm saved!");
+}
+
+// Snooze
+function snoozeAlarm() {
+  stopAlarm();
+
+  document.getElementById("alarmStatus").innerText =
+    "Snoozed for 5 minutes";
+
+  clearTimeout(window.studySnooze);
+
+  window.studySnooze = setTimeout(ringAlarm, 5 * 60 * 1000);
+}
+
+// Check scheduled reminder while app is open
+function checkStudyAlarm() {
+  const savedTime = localStorage.getItem("studyAlarm");
+  if (!savedTime || alarmRinging) return;
+
+  const now = new Date();
+  const currentTime =
+    String(now.getHours()).padStart(2, "0") + ":" +
+    String(now.getMinutes()).padStart(2, "0");
+
+  const today = now.toDateString();
+
+  if (
+    currentTime === savedTime &&
+    localStorage.getItem("lastStudyAlarmDate") !== today
+  ) {
+    localStorage.setItem("lastStudyAlarmDate", today);
+    ringAlarm();
+  }
+}
+
+setInterval(checkStudyAlarm, 1000);
